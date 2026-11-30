@@ -1,0 +1,31 @@
+#!/bin/bash
+# Install as /etc/libvirt/hooks/qemu and set DOMAIN_NAME to your VM.
+#
+# libvirt calls this hook for every domain:
+#   prepare : domain XML is ready, QEMU has not started yet -> bind vfio-pci
+#   release : domain has released its resources            -> restore nvidia
+#
+# A non-zero exit from prepare makes libvirt refuse to start the VM, which is
+# intentional: it prevents QEMU from starting with a GPU that is still in use
+# by the host.
+
+set -u
+
+DOMAIN_NAME="win11"
+HOOK="/usr/local/sbin/gpu-hotswitch"
+
+DOMAIN="$1"
+ACTION="$2"
+
+[ "$DOMAIN" = "$DOMAIN_NAME" ] || exit 0
+
+case "$ACTION" in
+    prepare)
+        "$HOOK" to-vfio -q || exit 1
+        ;;
+    release)
+        "$HOOK" to-host -q || true
+        ;;
+esac
+
+exit 0
