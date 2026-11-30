@@ -501,14 +501,14 @@ power_off() {
         nvidia-smi -pm 0 >/dev/null 2>&1 || true
     fi
 
+    # Set the override before unbinding so udev cannot bind nvidia again.
+    if [ -e "$SYS/driver_override" ]; then
+        run bash -c "echo none > '$SYS/driver_override'"
+    fi
+
     if [ "$(driver_name)" = "nvidia" ]; then
         drv="$(readlink -f "$SYS/driver")"
         run bash -c "echo '$GPU_PCI' > '$drv/unbind'"
-    fi
-
-    # Prevent udev from binding nvidia again after unbind.
-    if [ -e "$SYS/driver_override" ]; then
-        run bash -c "echo none > '$SYS/driver_override'"
     fi
 
     if [ "$UNLOAD_MODULES" -eq 1 ] && lsmod | grep -q '^nvidia'; then
